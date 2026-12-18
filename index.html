@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Simulador de espirometria</title>
+<meta name="claude:search" content="Simulador didático de espirometria para estudantes de medicina. Um paciente faz a manobra de capacidade vital forçada enquanto a curva fluxo-volume, a curva volume-tempo e o pulmão por dentro (ponto de igual pressão, compressão dinâmica das vias aéreas, alvéolos) se movem juntos. Inclui asma, DPOC, fibrose, obstrução de via aérea central, erros técnicos, teste com broncodilatador e laudo pelos critérios ATS/ERS.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --fundo: light-dark(#faf7fb, #120c1e);
+  --painel: light-dark(#ffffff, #1a1329);
+  --painel2: light-dark(#f4eff8, #241b37);
+  --texto: light-dark(#1f1830, #eee8f6);
+  --suave: light-dark(#5d5370, #b5aac8);
+  --linha: light-dark(#e0d7e9, #3a2e51);
+  --grade: light-dark(#eee8f3, #261d39);
+  --hema: light-dark(#3b1f6b, #2b1652);
+  --hema-txt: #f6f1fb;
+  --pre: light-dark(#4b2a8a, #b9a2f4);
+  --sobre-pre: light-dark(#ffffff, #1a1030);
+  --pos: light-dark(#c8336a, #ff83ab);
+  --acento: light-dark(#e2400e, #ff6c3f);
+  --prev: light-dark(#8b8498, #8c849f);
+  --primario: light-dark(#b42b57, #ff8fb4);
+  --sobre-primario: light-dark(#ffffff, #2a0f1d);
+  --link: light-dark(#5b2fa6, #c7b3ff);
+  --foco: light-dark(#e2400e, #ff8a63);
+  /* figura do paciente */
+  --pele: light-dark(#ebbd9c, #c99573);
+  --pele-borda: light-dark(#a06d50, #7d543f);
+  --rubor: light-dark(#e2405f, #ff4f6d);
+  --roupa: light-dark(#b3c0d8, #57627f);
+  --roupa-borda: light-dark(#7d8bab, #8590b0);
+  --calca: light-dark(#4d5166, #2f3346);
+  --sapato: light-dark(#2d2a35, #0d0b12);
+  --cabelo: light-dark(#3b2a22, #17110d);
+  --cadeira: light-dark(#cbc1d6, #3b3150);
+  --aparelho: light-dark(#e7e3ee, #4a4360);
+  --aparelho-borda: light-dark(#7a7189, #a69dbd);
+  --bocal: light-dark(#f7f2e7, #d9d1bf);
+  --janela: light-dark(#ffffff, #241d35);
+  --clipe: light-dark(#4a4458, #cfc8dc);
+  /* pulmão */
+  --osso: light-dark(#cfc4d9, #564b6d);
+  --coracao: light-dark(#e4a6b3, #5b2e40);
+  --tecido: light-dark(#f3b0c4, #873a5b);
+  --tecido-borda: light-dark(#cd4f78, #ff8db0);
+  --diafragma: light-dark(#b9506b, #d6728f);
+  --parede: light-dark(#a8326a, #ee7fab);
+  --luz: light-dark(#fffafc, #150f22);
+  --bolha: light-dark(#fffafc, #150f22);
+  --musculo: light-dark(#b51f57, #ff6d9b);
+  --muco: light-dark(#c9ad3c, #c2a53d);
+  --alv-fundo: light-dark(#fde9f0, #2a1a31);
+  --alv: light-dark(#fffbfd, #140e1f);
+  --colageno: light-dark(#ee93b0, #9c3f64);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--fundo); color: var(--texto);
+  font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px; line-height: 1.55;
+}
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1380px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+.num, table, .leit, output, .contagem { font-variant-numeric: tabular-nums; }
+
+/* faixa do topo */
+.faixa { background: var(--hema); color: var(--hema-txt); }
+.faixa-in { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: flex-end; justify-content: space-between; padding-top: 18px; padding-bottom: 10px; }
+.faixa h1 { margin: 0; font-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.05rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.faixa p { margin: 6px 0 4px; max-width: 62ch; color: color-mix(in srgb, var(--hema-txt) 86%, transparent); }
+.faixa nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 2px; }
+.faixa nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--hema-txt); text-decoration: none; border-radius: 8px; font-weight: 500; }
+.faixa nav a:hover { background: rgba(255, 255, 255, 0.13); }
+
+/* controles */
+.deck { display: grid; gap: 10px; padding: 14px 0 12px; }
+.linha { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.grupo { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip, .btn, .seg button, .resp {
+  font: inherit; min-height: 44px; cursor: pointer; color: var(--texto);
+  background: var(--painel); border: 1px solid var(--linha);
+}
+.chip { padding: 0 15px; border-radius: 999px; font-weight: 500; }
+.chip:hover, .btn:hover, .seg button:hover, .resp:hover { border-color: var(--pre); }
+.chip[aria-pressed="true"] { background: var(--pre); border-color: var(--pre); color: var(--sobre-pre); }
+.sev .chip { padding: 0 12px; }
+.btn { padding: 0 16px; border-radius: 10px; font-weight: 600; }
+.btn.fino { font-weight: 500; padding: 0 12px; }
+.btn.primario { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
+.btn:disabled, .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.campo { display: inline-flex; align-items: center; gap: 8px; }
+.campo > span:first-child { color: var(--suave); font-size: 0.95rem; }
+.campo input, .campo select {
+  font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--linha);
+  background: var(--painel); color: var(--texto); padding: 0 10px;
+}
+.campo input { width: 4.6em; }
+.campo .un { color: var(--suave); font-size: 0.9rem; }
+.seg { display: inline-flex; border: 0; margin: 0; padding: 0; }
+.seg button, .seg label span { min-height: 44px; padding: 0 13px; display: inline-flex; align-items: center; }
+.seg > :first-child, .seg > :first-child span { border-radius: 10px 0 0 10px; }
+.seg > :last-child, .seg > :last-child span { border-radius: 0 10px 10px 0; }
+.seg > * + * { margin-left: -1px; }
+.seg label { position: relative; cursor: pointer; }
+.seg label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label span { border: 1px solid var(--linha); background: var(--painel); }
+.seg label input:checked + span, .seg button[aria-pressed="true"] { background: var(--pre); border-color: var(--pre); color: var(--sobre-pre); position: relative; }
+.seg label input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px; }
+.seg.mini button { padding: 0 10px; font-size: 0.9rem; }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.contagem, .nota-faixa { margin: 0; color: var(--suave); font-size: 0.95rem; }
+.nota-faixa { color: var(--acento); }
+.misterio { display: flex; align-items: center; gap: 12px; padding: 4px 6px 4px 14px; border: 1px dashed var(--pre); border-radius: 999px; }
+
+/* banner do desafio */
+.banner { border: 1px solid var(--pre); background: var(--painel2); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+.banner p { margin: 0 0 8px; }
+.respostas { display: flex; flex-wrap: wrap; gap: 8px; }
+.resp { border-radius: 10px; padding: 6px 12px; text-align: left; line-height: 1.3; }
+.resp[aria-pressed="true"] { border-color: var(--pre); border-width: 2px; }
+.retorno { margin-top: 10px; }
+.retorno strong { color: var(--pos); }
+
+/* palco */
+.palco { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "pac" "nar" "pul" "fv" "vt"; padding-bottom: 8px; }
+#p-pac { grid-area: pac; } #p-nar { grid-area: nar; } #p-pul { grid-area: pul; } #p-fv { grid-area: fv; } #p-vt { grid-area: vt; }
+@media (min-width: 740px) {
+  .palco { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "pac pul" "nar pul" "fv vt"; }
+}
+@media (min-width: 1180px) {
+  .palco { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.2fr) minmax(0, 1.08fr); grid-template-areas: "pac pul fv" "nar pul vt"; }
+}
+.painel { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px 12px; margin: 0; min-width: 0; }
+.painel figcaption, .cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 6px; }
+.tit { font-weight: 700; font-size: 1.02rem; }
+.leit { color: var(--suave); font-size: 0.92rem; }
+.painel svg { display: block; width: 100%; height: auto; }
+#p-pul { display: flex; flex-direction: column; }
+.pul-wrap { position: relative; flex: 1; display: flex; align-items: flex-start; }
+.veu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: color-mix(in srgb, var(--painel) 94%, transparent); border-radius: 10px; }
+.veu p { max-width: 28ch; margin: 0; color: var(--suave); }
+.graf canvas { display: block; width: 100%; height: 240px; }
+#cv-vt { height: 220px; }
+@media (min-width: 1180px) { .graf canvas { height: 236px; } #cv-vt { height: 206px; } }
+.legenda { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.88rem; color: var(--suave); margin-top: 4px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 20px; height: 0; border-top: 3px solid; }
+.sw.prev { border-top: 2px dashed var(--prev); }
+.sw.pre { border-color: var(--pre); }
+.sw.pos { border-color: var(--pos); }
+.sw.agora { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--acento); }
+.nota-graf { margin: 4px 0 0; font-size: 0.88rem; color: var(--suave); }
+
+/* painel "agora" */
+.agora h2 { font-size: 1.12rem; margin: 10px 0 4px; }
+.agora p { margin: 0 0 8px; }
+.agora { container-type: inline-size; }
+.fases { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; }
+.fases li { font-size: 0.76rem; line-height: 1.2; padding: 6px 3px 0; text-align: center; color: var(--suave); border-top: 5px solid var(--grade); }
+.fases li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (min-width: 600px) { .fases li span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }
+.fases li.feita { border-top-color: color-mix(in srgb, var(--pre) 45%, transparent); }
+.fases li.atual { border-top-color: var(--acento); color: var(--texto); font-weight: 600; }
+.tempo { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.tempo input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--pre); }
+.tempo output { min-width: 7.2em; text-align: right; color: var(--suave); font-size: 0.92rem; }
+.play { display: flex; flex-wrap: wrap; gap: 6px; }
+.msg-man { margin: 8px 0 0; font-size: 0.95rem; }
+.msg-man .ruim { color: var(--acento); font-weight: 600; }
+
+/* figura do paciente */
+#svg-pac .chao { stroke: var(--linha); stroke-width: 2; }
+#svg-pac .cadeira rect { fill: var(--cadeira); }
+#svg-pac .calca { stroke: var(--calca); fill: none; stroke-linecap: round; }
+#svg-pac .sapato { stroke: var(--sapato); stroke-linecap: round; fill: none; }
+#svg-pac .roupa { fill: var(--roupa); stroke: var(--roupa-borda); stroke-width: 1.5; }
+#svg-pac .pele { fill: var(--pele); stroke: var(--pele-borda); stroke-width: 1.2; }
+#svg-pac .cabelo { fill: var(--cabelo); }
+#svg-pac .sobr { stroke: var(--cabelo); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+#svg-pac .olho { fill: var(--cabelo); }
+#svg-pac .rubor { fill: var(--rubor); }
+#svg-pac .clipe { fill: var(--clipe); }
+#svg-pac .bocal { fill: var(--bocal); stroke: var(--aparelho-borda); stroke-width: 1; }
+#svg-pac .aparelho { fill: var(--aparelho); stroke: var(--aparelho-borda); stroke-width: 1.2; }
+#svg-pac .janela { fill: var(--janela); stroke: var(--aparelho-borda); stroke-width: 1; }
+#pac-turb line { stroke: var(--aparelho-borda); stroke-width: 1.7; stroke-linecap: round; }
+#svg-pac .cabo { fill: none; stroke: var(--aparelho-borda); stroke-width: 2.2; }
+#svg-pac .braco-c { fill: none; stroke: var(--roupa-borda); stroke-width: 21; stroke-linecap: round; }
+#svg-pac .braco { fill: none; stroke: var(--roupa); stroke-width: 18; stroke-linecap: round; }
+#svg-pac .antebraco-c { fill: none; stroke: var(--pele-borda); stroke-width: 15; stroke-linecap: round; }
+#svg-pac .antebraco { fill: none; stroke: var(--pele); stroke-width: 12.5; stroke-linecap: round; }
+#pac-part circle { fill: var(--pre); }
+#svg-pac .balao { fill: var(--painel2); stroke: var(--linha); stroke-width: 1.2; }
+#svg-pac text { font: 500 13.5px "Libre Franklin", system-ui, sans-serif; fill: var(--texto); }
+#svg-pac .rot { font-size: 12px; fill: var(--suave); }
+#svg-pac .guia { stroke: var(--suave); stroke-width: 1; fill: none; }
+
+/* pulmão */
+#svg-pul .coluna { fill: var(--osso); opacity: 0.4; }
+#svg-pul .osso { stroke: var(--osso); fill: none; stroke-linecap: round; stroke-width: 5; }
+#svg-pul .coracao { fill: var(--coracao); }
+#svg-pul .pulmao { fill: var(--tecido); stroke: var(--tecido-borda); stroke-width: 1.6; }
+#svg-pul .ret { fill: url(#ret); }
+#svg-pul .fissura { stroke: var(--tecido-borda); stroke-width: 1; fill: none; opacity: 0.55; }
+#svg-pul .diafragma { stroke: var(--diafragma); stroke-width: 6; fill: none; stroke-linecap: round; }
+#svg-pul .parede { stroke: var(--parede); fill: none; stroke-linecap: round; }
+#svg-pul .luz { stroke: var(--luz); fill: none; stroke-linecap: round; }
+#svg-pul .luz-f { fill: var(--luz); }
+#svg-pul .parede-f { fill: var(--parede); }
+#svg-pul .anel { stroke: var(--luz); stroke-width: 1.1; opacity: 0.55; }
+#svg-pul .muco { fill: var(--muco); }
+#svg-pul .bolha { fill: var(--bolha); stroke: var(--tecido-borda); stroke-width: 1; opacity: 0.92; }
+#svg-pul .favo { fill: var(--bolha); stroke: var(--tecido-borda); stroke-width: 1.7; }
+#svg-pul .zona { stroke: var(--acento); stroke-width: 9; opacity: 0.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#svg-pul .particula { fill: var(--pre); }
+#svg-pul .pip { fill: var(--acento); stroke: var(--painel); stroke-width: 2; }
+#svg-pul .pip-halo { fill: var(--acento); opacity: 0.22; }
+#svg-pul text { font: 500 14px "Libre Franklin", system-ui, sans-serif; fill: var(--texto); }
+#svg-pul .rot { fill: var(--suave); font-size: 13.5px; }
+#svg-pul .rot-pip { fill: var(--acento); font-weight: 700; font-size: 14px; }
+#svg-pul .t-sec { font-weight: 700; font-size: 15px; fill: var(--texto); }
+#svg-pul .tor .rot { font-size: 12px; }
+#svg-pul .tor .rot-pip { font-size: 12.5px; }
+#svg-pul .guia { stroke: var(--suave); stroke-width: 1; fill: none; }
+#svg-pul .alv-fundo { fill: var(--alv-fundo); }
+#svg-pul .alv { fill: var(--alv); stroke: var(--tecido-borda); }
+#svg-pul .septo { stroke: var(--tecido-borda); stroke-linecap: round; }
+#svg-pul .septo.roto { stroke: var(--suave); }
+#svg-pul .borda-zoom { fill: none; stroke: var(--linha); stroke-width: 2; }
+#svg-pul .musc { fill: none; stroke: var(--musculo); }
+#svg-pul .eixo { stroke: var(--linha); stroke-width: 1; }
+#svg-pul .zero { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
+#svg-pul .p-via { stroke: var(--pre); stroke-width: 2.6; fill: none; }
+#svg-pul .p-ppl { stroke: var(--acento); stroke-width: 2; stroke-dasharray: 6 4; }
+#svg-pul .p-comp { fill: var(--acento); opacity: 0.16; }
+#svg-pul .p-pel { stroke: var(--pos); stroke-width: 2; }
+#svg-pul .t-pel { fill: var(--pos); font-weight: 600; }
+#svg-pul .t-ppl { fill: var(--acento); font-weight: 600; }
+#svg-pul .t-via { fill: var(--pre); font-weight: 600; }
+#svg-pul .t-pip { fill: var(--acento); font-weight: 700; }
+
+/* seções de texto */
+.secao { padding-top: 28px; padding-bottom: 8px; }
+.secao h2 { font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.7rem); margin: 0 0 12px; line-height: 1.2; }
+.secao h3 { font-size: 1.08rem; margin: 0 0 6px; }
+.texto p, .texto li { max-width: 72ch; }
+.intro { color: var(--suave); }
+.cols { display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.cols article p { margin: 0 0 10px; }
+.cartoes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; }
+.cartao p { margin: 0 0 9px; }
+.cartao .btn { margin-top: 2px; }
+
+/* resultado */
+#res .vazio { color: var(--suave); }
+.res-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .res-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+.tab-wrap { overflow-x: auto; }
+table.tab { border-collapse: collapse; width: 100%; background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+.tab th, .tab td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.tab th:first-child { text-align: left; }
+.tab thead th { font-size: 0.88rem; color: var(--suave); font-weight: 600; background: var(--painel2); }
+.tab tbody tr:last-child th, .tab tbody tr:last-child td { border-bottom: 0; }
+.tab .baixo { color: var(--acento); font-weight: 700; }
+.tab .sub th, .tab .sub td { font-size: 0.92rem; color: var(--suave); }
+@media (max-width: 720px) {
+  .tab thead { display: none; }
+  .tab, .tab tbody, .tab tr, .tab th, .tab td { display: block; width: 100%; }
+  .tab tr { border-bottom: 1px solid var(--linha); padding: 6px 0; }
+  .tab tbody tr:last-child { border-bottom: 0; }
+  .tab th[scope="row"] { border: 0; padding: 6px 12px 2px; font-size: 1.02rem; }
+  .tab td { border: 0; display: flex; justify-content: space-between; padding: 3px 12px; text-align: right; white-space: normal; }
+  .tab td::before { content: attr(data-r); color: var(--suave); text-align: left; padding-right: 12px; }
+  .tab td:empty { display: none; }
+}
+.bloco { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; }
+.bloco + .bloco { margin-top: 14px; }
+.bloco h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.bloco p { margin: 0 0 8px; }
+.bloco ul { margin: 0 0 8px; padding-left: 20px; }
+.aviso { border: 1px solid var(--acento); border-radius: 10px; padding: 10px 12px; color: var(--texto); background: color-mix(in srgb, var(--acento) 9%, var(--painel)); }
+.manobras { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.man { width: 100%; text-align: left; font: inherit; color: var(--texto); background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; padding: 8px 10px; min-height: 44px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.man:hover { border-color: var(--pre); }
+.man[aria-current="true"] { border-color: var(--acento); border-width: 2px; }
+.man .mt { font-weight: 700; min-width: 4.6em; }
+.man .vals { color: var(--suave); font-size: 0.93rem; }
+.tag { display: inline-block; font-size: 0.82rem; line-height: 1.2; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--pre); color: var(--pre); }
+.tag.ruim { border-color: var(--acento); color: var(--acento); }
+.tag.pos { border-color: var(--pos); color: var(--pos); }
+.graus { font-size: 0.95rem; }
+dl.criterios { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+dl.criterios dt { font-weight: 700; }
+dl.criterios dd { margin: 0; }
+.erros-lista { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.placar { font-weight: 600; }
+ol.refs { padding-left: 22px; }
+ol.refs li { margin-bottom: 7px; max-width: 95ch; }
+footer { border-top: 1px solid var(--linha); margin-top: 28px; padding: 16px 0 28px; color: var(--suave); font-size: 0.93rem; }
+footer p { margin: 0 0 6px; max-width: 90ch; }
+</style>
+</head>
+<body>
+<header class="faixa">
+  <div class="wrap faixa-in">
+    <div>
+      <h1>Simulador de espirometria</h1>
+      <p>A manobra de capacidade vital forçada vista de três lados ao mesmo tempo: o paciente, o pulmão por dentro e as curvas.</p>
+    </div>
+    <nav aria-label="Seções">
+      <ul>
+        <li><a href="#sim">Simulador</a></li>
+        <li><a href="#laudo">Laudo</a></li>
+        <li><a href="#dentro">Por dentro</a></li>
+        <li><a href="#patologia">Patologia</a></li>
+        <li><a href="#qualidade">Qualidade</a></li>
+        <li><a href="#interpretar">Interpretação</a></li>
+        <li><a href="#desafio">Desafio</a></li>
+        <li><a href="#refs">Referências</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="sim" class="wrap" aria-label="Simulador">
+  <div class="deck">
+    <div class="linha">
+      <div class="grupo" role="group" aria-label="Caso clínico" id="casos">
+        <button type="button" class="chip" data-caso="normal">Normal</button>
+        <button type="button" class="chip" data-caso="asma">Asma</button>
+        <button type="button" class="chip" data-caso="dpoc">DPOC</button>
+        <button type="button" class="chip" data-caso="fibrose">Fibrose</button>
+        <button type="button" class="chip" data-caso="vas">Via aérea central</button>
+        <button type="button" class="chip" data-caso="erros">Erros técnicos</button>
+      </div>
+      <div class="grupo sev" role="group" aria-label="Gravidade" id="sevs"></div>
+      <label class="campo" id="campo-var" hidden><span>Tipo</span><select id="variante"></select></label>
+      <div class="misterio" id="misterio" hidden><strong>Paciente misterioso</strong><button type="button" class="btn fino" id="b-sair">Sair do desafio</button></div>
+    </div>
+    <div class="linha">
+      <fieldset class="seg" id="sexo">
+        <legend class="vh">Sexo</legend>
+        <label><input type="radio" name="sexo" value="M"><span>Masculino</span></label>
+        <label><input type="radio" name="sexo" value="F"><span>Feminino</span></label>
+      </fieldset>
+      <label class="campo"><span>Idade</span><input id="idade" type="number" inputmode="numeric" min="18" max="90" step="1"><span class="un">anos</span></label>
+      <label class="campo"><span>Altura</span><input id="alt" type="number" inputmode="numeric" min="130" max="205" step="1"><span class="un">cm</span></label>
+      <label class="campo"><span>Peso</span><input id="peso" type="number" inputmode="numeric" min="35" max="160" step="1"><span class="un">kg</span></label>
+      <div class="acoes">
+        <button type="button" class="btn primario" id="b-manobra">Fazer manobra</button>
+        <button type="button" class="btn" id="b-tres">Gerar 3 manobras</button>
+        <button type="button" class="btn" id="b-bd">Aplicar broncodilatador</button>
+        <button type="button" class="btn" id="b-novo">Novo paciente</button>
+        <label class="campo"><span>Velocidade</span>
+          <select id="vel">
+            <option value="0.25">0,25×</option>
+            <option value="0.5">0,5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p class="nota-faixa" id="faixa-aviso" hidden></p>
+    <p class="contagem" id="contagem"></p>
+  </div>
+
+  <div class="banner" id="banner-desafio" hidden>
+    <p><strong>Desafio:</strong> qual é o diagnóstico espirométrico? Faça manobras (pelo menos três), aplique o broncodilatador se achar útil e escolha uma resposta.</p>
+    <div class="respostas" id="respostas"></div>
+    <div class="retorno" id="retorno" aria-live="polite"></div>
+  </div>
+
+  <div class="palco">
+    <figure class="painel" id="p-pac">
+      <figcaption><span class="tit">Paciente</span><span class="leit" id="leit-pac"></span></figcaption>
+      <svg id="svg-pac" viewBox="0 0 400 340" role="img" aria-labelledby="pac-desc">
+        <desc id="pac-desc">Paciente sentado, com clipe nasal e o bocal do espirômetro na boca. O tórax, o abdome, os ombros e o rosto mudam conforme a fase da manobra.</desc>
+        <line class="chao" x1="8" y1="324" x2="392" y2="324"/>
+        <g class="cadeira">
+          <rect x="70" y="236" width="110" height="10" rx="4"/>
+          <rect x="70" y="116" width="11" height="128" rx="5" transform="rotate(-7 75 240)"/>
+          <rect x="76" y="244" width="8" height="80" rx="3"/>
+          <rect x="166" y="244" width="8" height="80" rx="3"/>
+        </g>
+        <path class="calca" d="M140,236 L236,246" stroke-width="30"/>
+        <path class="calca" d="M236,246 L232,312" stroke-width="24"/>
+        <path class="sapato" d="M224,317 L268,321" stroke-width="12"/>
+        <g id="pac-sup">
+          <path id="pac-tronco" class="roupa"/>
+          <g id="pac-cab">
+            <path class="pele" d="M176,88 C166,72 168,48 186,43 C204,38 220,50 219,64 L225,74 L219,77 C220,82 220,86 219,90 C216,96 206,99 196,97 C188,96 182,93 176,88 Z"/>
+            <ellipse id="pac-rubor" class="rubor" cx="207" cy="78" rx="11" ry="9" opacity="0"/>
+            <path class="cabelo" d="M172,80 C162,60 170,40 192,39 C206,38 214,45 217,53 C206,48 192,50 185,60 C181,66 178,74 176,82 Z"/>
+            <ellipse class="pele" cx="188" cy="70" rx="4" ry="6"/>
+            <path id="pac-sobr" class="sobr" d="M203,55 L214,56"/>
+            <ellipse id="pac-olho" class="olho" cx="209" cy="62" rx="2.6" ry="2.6"/>
+            <rect class="clipe" x="217" y="64" width="9" height="10" rx="2"/>
+            <path class="cabo" d="M257,139 C258,172 302,168 330,206 C346,228 362,262 396,272"/>
+            <rect class="bocal" x="213" y="82" width="29" height="9" rx="2"/>
+            <rect class="aparelho" x="240" y="76" width="62" height="21" rx="6"/>
+            <circle class="janela" cx="271" cy="86.5" r="8"/>
+            <g id="pac-turb"><line x1="264" y1="86.5" x2="278" y2="86.5"/><line x1="267.5" y1="80.4" x2="274.5" y2="92.6"/><line x1="267.5" y1="92.6" x2="274.5" y2="80.4"/></g>
+            <rect class="aparelho" x="250" y="95" width="14" height="44" rx="5"/>
+            <g id="pac-part"></g>
+          </g>
+          <path id="pac-braco-c" class="braco-c"/>
+          <path id="pac-braco" class="braco"/>
+          <path id="pac-ante-c" class="antebraco-c"/>
+          <path id="pac-ante" class="antebraco"/>
+          <circle id="pac-mao" class="pele" r="8.5"/>
+        </g>
+        <path class="guia" d="M229,66 L248,44"/>
+        <text class="rot" x="250" y="41">clipe nasal</text>
+        <text class="rot" x="306" y="72">espirômetro</text>
+        <text class="rot" x="392" y="164" text-anchor="end">técnico</text>
+        <path class="balao" d="M270,172 H382 Q392,172 392,182 V194 L399,200 L392,206 V218 Q392,228 382,228 H270 Q260,228 260,218 V182 Q260,172 270,172 Z"/>
+        <text id="pac-fala" x="270" y="195"><tspan x="270" dy="0">Respire normal</tspan><tspan x="270" dy="19">pelo bocal.</tspan></text>
+      </svg>
+    </figure>
+
+    <section class="painel agora" id="p-nar" aria-labelledby="nar-tit">
+      <ol class="fases" id="fases" aria-label="Fases da manobra">
+        <li data-f="0"><span>Respiração tranquila</span></li>
+        <li data-f="1"><span>Inspiração máxima</span></li>
+        <li data-f="3"><span>Sopro explosivo</span></li>
+        <li data-f="4"><span>Expiração sustentada</span></li>
+        <li data-f="5"><span>Inspiração forçada</span></li>
+        <li data-f="6"><span>Repouso</span></li>
+      </ol>
+      <h2 id="nar-tit">Pronto para começar</h2>
+      <p id="nar-txt"></p>
+      <div class="tempo">
+        <label for="tempo" class="vh">Tempo da manobra</label>
+        <input type="range" id="tempo" min="0" max="1000" value="0" step="1" disabled>
+        <output id="tempo-txt" for="tempo">—</output>
+      </div>
+      <div class="play">
+        <button type="button" class="btn fino" id="b-pausa" disabled>Pausar</button>
+        <button type="button" class="btn fino" id="b-repetir" disabled>Ver de novo</button>
+        <button type="button" class="btn fino" id="b-pular" disabled>Pular para o fim</button>
+      </div>
+      <p class="msg-man" id="msg-man" aria-live="polite"></p>
+    </section>
+
+    <figure class="painel" id="p-pul">
+      <figcaption><span class="tit">Pulmão por dentro</span><span class="leit" id="leit-pul"></span></figcaption>
+      <div class="pul-wrap">
+        <svg id="svg-pul" viewBox="0 0 440 802" role="img" aria-labelledby="pul-desc">
+          <desc id="pul-desc">Tórax em vista frontal com pulmões, vias aéreas, diafragma e costelas que acompanham o volume pulmonar. Um marcador mostra o ponto de igual pressão durante a expiração forçada. Abaixo, um zoom de bronquíolo e alvéolos e um gráfico das pressões ao longo da via aérea.</desc>
+        </svg>
+        <div class="veu" id="veu-pul" hidden><p>Pulmão escondido durante o desafio: decida pelas curvas, como no laboratório.</p></div>
+      </div>
+    </figure>
+
+    <figure class="painel graf" id="p-fv">
+      <figcaption>
+        <span class="tit">Fluxo × volume</span>
+        <span class="seg mini" role="group" aria-label="Eixo de volume">
+          <button type="button" data-eixo="exalado" aria-pressed="true">Volume exalado</button>
+          <button type="button" data-eixo="absoluto" aria-pressed="false">Volume absoluto</button>
+        </span>
+      </figcaption>
+      <canvas id="cv-fv" role="img" aria-label="Curva fluxo-volume: expiração para cima, inspiração para baixo. Os valores estão na tabela do laudo."></canvas>
+      <div class="legenda">
+        <span><i class="sw prev"></i>previsto</span>
+        <span><i class="sw pre"></i>pré-BD</span>
+        <span><i class="sw pos"></i>pós-BD</span>
+        <span><i class="sw agora"></i>agora</span>
+      </div>
+    </figure>
+
+    <figure class="painel graf" id="p-vt">
+      <figcaption>
+        <span class="seg mini" role="group" aria-label="Gráfico">
+          <button type="button" data-aba="vt" aria-pressed="true">Volume × tempo</button>
+          <button type="button" data-aba="vol" aria-pressed="false">Volumes pulmonares</button>
+        </span>
+      </figcaption>
+      <canvas id="cv-vt" role="img" aria-label="Curva volume-tempo da expiração forçada, com marcas em 1 e 6 segundos."></canvas>
+      <p class="nota-graf" id="nota-vt"></p>
+    </figure>
+  </div>
+</section>
+
+<section id="laudo" class="wrap secao">
+  <h2>Resultado e laudo</h2>
+  <div id="res"><p class="vazio">Faça pelo menos uma manobra para ver o resultado. Como manda a ATS/ERS 2019, o laudo usa a maior CVF e o maior VEF1 entre as manobras aceitáveis, mesmo que venham de manobras diferentes.</p></div>
+</section>
+
+<section id="dentro" class="wrap secao texto">
+  <h2>O que acontece por dentro</h2>
+  <div class="cols">
+    <article>
+      <h3>Por que o fluxo tem um teto</h3>
+      <p>Na expiração forçada, os músculos expiratórios elevam a pressão pleural (Ppl) acima da atmosférica. A pressão alveolar é a soma dela com o recolhimento elástico do pulmão (Pel): Palv = Ppl + Pel. Ao longo das vias aéreas a pressão cai por causa da resistência, até zero na boca. Em algum ponto, a pressão dentro da via aérea fica igual à Ppl: é o <strong>ponto de igual pressão (PIP)</strong>. Dali até a boca a pressão de fora é maior que a de dentro, e a via aérea é comprimida.</p>
+      <p>Soprar mais forte aumenta a Ppl, mas comprime ainda mais esse trecho, e o fluxo para de subir. Ele passa a depender do recolhimento elástico e da resistência das vias aéreas entre os alvéolos e o PIP (Mead e colaboradores, 1967). Por isso, depois do pico, a curva fluxo-volume se repete de uma manobra para outra e quase não depende do esforço. O pico (PFE), ao contrário, depende muito do esforço.</p>
+    </article>
+    <article>
+      <h3>O PIP caminha</h3>
+      <p>Com o pulmão cheio, o recolhimento é alto e o PIP fica nas vias aéreas centrais, que têm cartilagem e resistem à compressão. Conforme o pulmão esvazia, Pel cai e o PIP migra para vias aéreas cada vez menores. No simulador, o marcador PIP mostra essa migração, e o gráfico de pressões ao lado do zoom mostra a queda de pressão ao longo da via aérea, com a Ppl como linha tracejada.</p>
+      <p>Na DPOC o recolhimento já começa baixo e a resistência periférica é alta: o PIP nasce nas pequenas vias aéreas, que não têm cartilagem e colapsam. O fluxo despenca logo depois do pico e o ar fica aprisionado.</p>
+    </article>
+    <article>
+      <h3>Tração radial</h3>
+      <p>As pequenas vias aéreas ficam abertas porque os septos alveolares presos à sua parede (septos de ligação) as puxam para fora, como as cordas de uma barraca. Quanto mais cheio o pulmão, maior a tração. No enfisema esses septos são destruídos; na asma fatal, eles têm menos fibras elásticas (Mauad e colaboradores, 2004). Nos dois casos a via aérea fecha mais cedo na expiração.</p>
+    </article>
+    <article>
+      <h3>Por que a inspiração é diferente</h3>
+      <p>Na inspiração forçada a Ppl fica negativa e puxa as vias aéreas intratorácicas para fora: não há compressão dinâmica. Por isso a alça inspiratória costuma estar preservada na asma e na DPOC. Um platô só na inspiração aponta para a via aérea extratorácica (laringe, traqueia cervical), onde a pressão de fora é a atmosférica e a de dentro cai abaixo dela.</p>
+    </article>
+    <article>
+      <h3>O que a espirometria não mede</h3>
+      <p>O espirômetro só registra o ar que entra e sai pela boca. O volume residual (VR), e com ele a CRF e a CPT, fica fora do alcance: exige pletismografia ou diluição de gases. A aba “Volumes pulmonares” mostra esses volumes no modelo, só para ensino. É por isso que uma CVF baixa com VEF1/CVF normal sugere, mas não confirma, restrição.</p>
+    </article>
+  </div>
+</section>
+
+<section id="patologia" class="wrap secao texto">
+  <h2>Patologia por trás das curvas</h2>
+  <p class="intro">As notas abaixo ligam o que aparece na curva ao que aparece na lâmina. Elas se apoiam em trabalhos de patologia pulmonar da Profa. Marisa Dolhnikoff (Departamento de Patologia da FMUSP) e colaboradores, e no capítulo “Pulmões” do Bogliolo Patologia, do qual ela é coautora. As referências completas estão no fim da página.</p>
+  <div class="cartoes">
+    <article class="cartao">
+      <h3>Asma</h3>
+      <p><strong>Na lâmina.</strong> Membrana basal reticular espessada, mais músculo liso, hiperplasia de células caliciformes com tampões de muco e inflamação com eosinófilos. Na asma fatal o remodelamento chega à camada externa da parede das pequenas vias aéreas, com aumento de colágeno I e de fibronectina (Dolhnikoff et al., 2009), e os septos de ligação alveolares têm menos fibras elásticas (Mauad et al., 2004), que também aparecem fragmentadas (Mauad et al., 1999). A espessura do músculo liso acompanha a gravidade da asma, não a sua duração (James et al., 2009), e a matriz extracelular dentro do próprio músculo está alterada (Araujo et al., 2008).</p>
+      <p><strong>Na curva.</strong> Alça expiratória côncava, VEF1/CVF abaixo do LIN e alça inspiratória preservada. Depois do salbutamol o músculo relaxa e o VEF1 sobe.</p>
+      <p><strong>No simulador.</strong> Paredes grossas, luz estreita e muco nas vias aéreas e no zoom; a luz alarga após o broncodilatador.</p>
+      <button type="button" class="btn fino" data-ir="asma">Ver no simulador</button>
+    </article>
+    <article class="cartao">
+      <h3>DPOC com enfisema</h3>
+      <p><strong>Na lâmina.</strong> Destruição de paredes alveolares, com espaços aéreos aumentados e perda dos septos que ancoram as pequenas vias aéreas. Mauad e Dolhnikoff (2008) resumem a comparação com a asma: membrana basal mais espessa e músculo liso mais alterado na asma, enfisema como marca da DPOC. A composição da matriz extracelular de vias aéreas e parênquima também difere entre pacientes com DPOC e fumantes sem obstrução, e essas alterações podem contribuir para a obstrução persistente (Annoni et al., 2012). Em idosos, as dimensões das vias aéreas na asma fatal e na DPOC fatal se sobrepõem (Senhorini et al., 2013).</p>
+      <p><strong>Na curva.</strong> Pico estreito seguido de queda abrupta (alça escavada), expiração longa, VEF1/CVF baixa e pouca resposta ao broncodilatador. CPT e VR aumentados, que a espirometria não mede.</p>
+      <p><strong>No simulador.</strong> PIP nas pequenas vias aéreas desde o começo, bronquíolo que colapsa no zoom, bolhas nos lobos superiores e diafragma rebaixado e plano.</p>
+      <button type="button" class="btn fino" data-ir="dpoc">Ver no simulador</button>
+    </article>
+    <article class="cartao">
+      <h3>Fibrose pulmonar</h3>
+      <p><strong>Na lâmina.</strong> Septos alveolares espessados por colágeno e, no padrão de pneumonia intersticial usual, faveolamento subpleural e basal. Em fibrose induzida por bleomicina em ratos, o parênquima ficou mais rígido e mais resistivo em paralelo com o aumento de colágeno (Dolhnikoff, Mauad e Ludwig, 1999). Na COVID-19 grave, autópsias minimamente invasivas feitas na FMUSP mostraram dano alveolar difuso, que passa do padrão exsudativo, nos primeiros dias, para formas avançadas nas semanas seguintes, além de fenômenos trombóticos pulmonares (Duarte-Neto et al., 2020; Dolhnikoff et al., 2020; Mauad et al., 2021).</p>
+      <p><strong>Na curva.</strong> Alça pequena, alta e estreita: CVF reduzida, VEF1/CVF normal ou aumentada, fluxos preservados para o volume. A restrição só se confirma com a CPT.</p>
+      <p><strong>No simulador.</strong> Pulmões pequenos, septos grossos no zoom, faveolamento nas bases e recolhimento alto, que mantém o PIP em vias aéreas centrais.</p>
+      <button type="button" class="btn fino" data-ir="fibrose">Ver no simulador</button>
+    </article>
+    <article class="cartao">
+      <h3>Obstrução de via aérea central</h3>
+      <p><strong>Causas.</strong> Estenose traqueal após intubação, tumores, paralisia de pregas vocais, traqueomalácia.</p>
+      <p><strong>Na curva.</strong> O pico vira platô. Na estenose fixa há platô na expiração e na inspiração; na extratorácica variável, só na inspiração; na intratorácica variável, só na expiração (Miller e Hyatt, 1973). O índice de Empey acima de 10 (Empey, 1972) e a razão FEF50%/FIF50% ajudam a separar os tipos.</p>
+      <p><strong>No simulador.</strong> A estenose aparece na traqueia e muda de calibre conforme a fase, de acordo com o tipo.</p>
+      <button type="button" class="btn fino" data-ir="vas">Ver no simulador</button>
+    </article>
+  </div>
+</section>
+
+<section id="qualidade" class="wrap secao texto">
+  <h2>Critérios de qualidade (ATS/ERS 2019)</h2>
+  <div class="cols">
+    <article>
+      <h3>Cada manobra é aceitável se</h3>
+      <ul>
+        <li><strong>Início:</strong> volume retroextrapolado (VBE) de até 5% da CVF ou 0,100 L, o que for maior.</li>
+        <li><strong>Primeiro segundo:</strong> sem tosse, sem fechamento de glote, sem vazamento.</li>
+        <li><strong>Inspiração completa:</strong> a CVI depois da manobra não passa a CVF em mais de 0,100 L ou 5%, o que for maior.</li>
+        <li><strong>Fim da expiração:</strong> platô (menos de 0,025 L no último segundo) ou 15 s de expiração.</li>
+      </ul>
+      <p>Uma manobra que termina cedo, mas começa bem, ainda serve para o VEF1. Em geral fazem-se até 8 manobras.</p>
+    </article>
+    <article>
+      <h3>Repetibilidade e graus</h3>
+      <p>Entre as manobras aceitáveis, as duas maiores CVF e os dois maiores VEF1 devem diferir no máximo 0,150 L.</p>
+      <dl class="criterios">
+        <dt>A</dt><dd>3 ou mais aceitáveis, diferença até 0,150 L</dd>
+        <dt>B</dt><dd>2 aceitáveis, diferença até 0,150 L</dd>
+        <dt>C</dt><dd>2 ou mais aceitáveis, até 0,200 L</dd>
+        <dt>D</dt><dd>2 ou mais aceitáveis, até 0,250 L</dd>
+        <dt>E</dt><dd>2 ou mais com diferença maior, ou só 1 aceitável</dd>
+        <dt>U</dt><dd>nenhuma aceitável, ao menos 1 utilizável</dd>
+        <dt>F</dt><dd>nenhuma aceitável nem utilizável</dd>
+      </dl>
+    </article>
+    <article>
+      <h3>Veja cada erro acontecer</h3>
+      <p>Cada botão carrega um paciente saudável que comete o erro. Observe a curva e a mensagem de qualidade de cada manobra.</p>
+      <div class="erros-lista">
+        <button type="button" class="btn fino" data-erro="hesitacao">Início hesitante</button>
+        <button type="button" class="btn fino" data-erro="tosse">Tosse no 1º segundo</button>
+        <button type="button" class="btn fino" data-erro="precoce">Término precoce</button>
+        <button type="button" class="btn fino" data-erro="incompleta">Inspiração incompleta</button>
+        <button type="button" class="btn fino" data-erro="submaximo">Esforço submáximo</button>
+      </div>
+      <p style="margin-top:10px">O esforço submáximo passa nos critérios automáticos: quem o reconhece é o técnico, pelo pico baixo, arredondado e tardio.</p>
+    </article>
+  </div>
+</section>
+
+<section id="interpretar" class="wrap secao texto">
+  <h2>Como o laudo é montado</h2>
+  <div class="cols">
+    <article>
+      <h3>Padrões (ERS/ATS 2022)</h3>
+      <ul>
+        <li><strong>Obstrução:</strong> VEF1/CVF abaixo do limite inferior da normalidade (LIN, percentil 5). O corte fixo de 0,70 superestima obstrução em idosos e subestima em jovens.</li>
+        <li><strong>Gravidade</strong> pelo escore-z do VEF1: leve de −1,65 a −2,5; moderada de −2,51 a −4,0; grave abaixo de −4,0.</li>
+        <li><strong>CVF baixa com relação normal:</strong> restrição possível, só confirmada pela CPT.</li>
+        <li><strong>PRISm:</strong> VEF1 baixo com relação normal, padrão inespecífico.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Broncodilatador</h3>
+      <ul>
+        <li>Salbutamol 400 µg e nova espirometria 10 a 15 minutos depois.</li>
+        <li><strong>ERS/ATS 2022:</strong> resposta significativa se o VEF1 ou a CVF aumentam mais de 10% do valor previsto.</li>
+        <li><strong>GINA:</strong> aumento do VEF1 maior que 12% e que 200 mL em relação ao basal.</li>
+        <li><strong>GOLD:</strong> VEF1/CVF pós-BD abaixo de 0,70 confirma obstrução persistente; o estágio vem do VEF1 pós-BD (GOLD 1 ≥ 80%, 2 de 50 a 79%, 3 de 30 a 49%, 4 abaixo de 30% do previsto). O diagnóstico de DPOC depende também do quadro clínico.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Valores previstos</h3>
+      <p>Os previstos vêm das equações de Pereira, Sato e Rodrigues (2007) para adultos brasileiros brancos, com o LIN no percentil 5. Para adultos negros há equações próprias (Prata et al., 2018). Fora da faixa de idade e altura da amostra, os previstos são extrapolados, e o simulador avisa. Os escores-z aqui são aproximados a partir do LIN de cada equação.</p>
+    </article>
+  </div>
+</section>
+
+<section id="desafio" class="wrap secao texto">
+  <h2>Desafio: paciente misterioso</h2>
+  <p>O simulador sorteia um caso escondido, com sexo, idade e altura aleatórios. O pulmão fica coberto: decida pelas curvas, pela qualidade das manobras e pela resposta ao broncodilatador, como no laboratório.</p>
+  <p><button type="button" class="btn primario" id="b-desafio">Começar um desafio</button> <span class="placar" id="placar"></span></p>
+</section>
+
+<section id="refs" class="wrap secao texto">
+  <h2>Referências</h2>
+  <h3>Patologia (Profa. Marisa Dolhnikoff e colaboradores)</h3>
+  <ol class="refs">
+    <li>Dolhnikoff M, da Silva LF, de Araujo BB, et al. The outer wall of small airways is a major site of remodeling in fatal asthma. <i>J Allergy Clin Immunol</i>. 2009;123(5):1090-7. <a href="https://doi.org/10.1016/j.jaci.2009.02.032">doi:10.1016/j.jaci.2009.02.032</a></li>
+    <li>Mauad T, Silva LF, Santos MA, et al. Abnormal alveolar attachments with decreased elastic fiber content in distal lung in fatal asthma. <i>Am J Respir Crit Care Med</i>. 2004;170(8):857-62. <a href="https://doi.org/10.1164/rccm.200403-305OC">doi:10.1164/rccm.200403-305OC</a></li>
+    <li>Mauad T, Xavier AC, Saldiva PH, Dolhnikoff M. Elastosis and fragmentation of fibers of the elastic system in fatal asthma. <i>Am J Respir Crit Care Med</i>. 1999;160(3):968-75. <a href="https://doi.org/10.1164/ajrccm.160.3.9809088">doi:10.1164/ajrccm.160.3.9809088</a></li>
+    <li>James AL, Bai TR, Mauad T, et al. Airway smooth muscle thickness in asthma is related to severity but not duration of asthma. <i>Eur Respir J</i>. 2009;34(5):1040-5. <a href="https://doi.org/10.1183/09031936.00181608">doi:10.1183/09031936.00181608</a></li>
+    <li>Araujo BB, Dolhnikoff M, Silva LF, et al. Extracellular matrix components and regulators in the airway smooth muscle in asthma. <i>Eur Respir J</i>. 2008;32(1):61-9. <a href="https://doi.org/10.1183/09031936.00147807">doi:10.1183/09031936.00147807</a></li>
+    <li>Mauad T, Dolhnikoff M. Pathologic similarities and differences between asthma and chronic obstructive pulmonary disease. <i>Curr Opin Pulm Med</i>. 2008;14(1):31-8. <a href="https://doi.org/10.1097/MCP.0b013e3282f19846">doi:10.1097/MCP.0b013e3282f19846</a></li>
+    <li>Annoni R, Lanças T, Yukimatsu Tanigawa R, et al. Extracellular matrix composition in COPD. <i>Eur Respir J</i>. 2012;40(6):1362-73. <a href="https://doi.org/10.1183/09031936.00192611">doi:10.1183/09031936.00192611</a></li>
+    <li>Senhorini A, Ferreira DS, Shiang C, et al. Airway dimensions in fatal asthma and fatal COPD: overlap in older patients. <i>COPD</i>. 2013;10(3):348-56. <a href="https://doi.org/10.3109/15412555.2012.752806">doi:10.3109/15412555.2012.752806</a></li>
+    <li>Mauad T, Nascimento FBPD, Dolhnikoff M, et al. Pulmonary interstitial emphysema in fatal asthma. <i>BMC Pulm Med</i>. 2018;18(1):50. <a href="https://doi.org/10.1186/s12890-018-0615-7">doi:10.1186/s12890-018-0615-7</a></li>
+    <li>Dolhnikoff M, Mauad T, Ludwig MS. Extracellular matrix and oscillatory mechanics of rat lung parenchyma in bleomycin-induced fibrosis. <i>Am J Respir Crit Care Med</i>. 1999;160(5 Pt 1):1750-7. <a href="https://doi.org/10.1164/ajrccm.160.5.9812040">doi:10.1164/ajrccm.160.5.9812040</a></li>
+    <li>Duarte-Neto AN, Monteiro RAA, da Silva LFF, et al. Pulmonary and systemic involvement in COVID-19 patients assessed with ultrasound-guided minimally invasive autopsy. <i>Histopathology</i>. 2020;77(2):186-197. <a href="https://doi.org/10.1111/his.14160">doi:10.1111/his.14160</a></li>
+    <li>Dolhnikoff M, Duarte-Neto AN, de Almeida Monteiro RA, et al. Pathological evidence of pulmonary thrombotic phenomena in severe COVID-19. <i>J Thromb Haemost</i>. 2020;18(6):1517-1519. <a href="https://doi.org/10.1111/jth.14844">doi:10.1111/jth.14844</a></li>
+    <li>Mauad T, Duarte-Neto AN, da Silva LFF, et al. Tracking the time course of pathological patterns of lung injury in severe COVID-19. <i>Respir Res</i>. 2021;22(1):32. <a href="https://doi.org/10.1186/s12931-021-01628-9">doi:10.1186/s12931-021-01628-9</a></li>
+    <li>Saldiva PHN, Mauad T, Dolhnikoff M, et al. Pulmões. In: Brasileiro Filho G, ed. <i>Bogliolo Patologia</i>. Rio de Janeiro: Guanabara Koogan.</li>
+  </ol>
+  <h3>Fisiologia, técnica e interpretação</h3>
+  <ol class="refs">
+    <li>Mead J, Turner JM, Macklem PT, Little JB. Significance of the relationship between lung recoil and maximum expiratory flow. <i>J Appl Physiol</i>. 1967;22(1):95-108. <a href="https://doi.org/10.1152/jappl.1967.22.1.95">doi:10.1152/jappl.1967.22.1.95</a></li>
+    <li>Graham BL, Steenbruggen I, Miller MR, et al. Standardization of spirometry 2019 update. An official ATS and ERS technical statement. <i>Am J Respir Crit Care Med</i>. 2019;200(8):e70-e88. <a href="https://doi.org/10.1164/rccm.201908-1590ST">doi:10.1164/rccm.201908-1590ST</a></li>
+    <li>Stanojevic S, Kaminsky DA, Miller MR, et al. ERS/ATS technical standard on interpretive strategies for routine lung function tests. <i>Eur Respir J</i>. 2022;60(1):2101499. <a href="https://doi.org/10.1183/13993003.01499-2021">doi:10.1183/13993003.01499-2021</a></li>
+    <li>Pereira CAC, Sato T, Rodrigues SC. Novos valores de referência para espirometria forçada em brasileiros adultos de raça branca. <i>J Bras Pneumol</i>. 2007;33(4):397-406. <a href="https://doi.org/10.1590/S1806-37132007000400008">doi:10.1590/S1806-37132007000400008</a></li>
+    <li>Prata TA, Mancuzo E, Pereira CAC, et al. Spirometry reference values for Black adults in Brazil. <i>J Bras Pneumol</i>. 2018;44(6):449-455. <a href="https://doi.org/10.1590/S1806-37562018000000082">doi:10.1590/S1806-37562018000000082</a></li>
+    <li>Miller RD, Hyatt RE. Evaluation of obstructing lesions of the trachea and larynx by flow-volume loops. <i>Am Rev Respir Dis</i>. 1973;108(3):475-81. <a href="https://doi.org/10.1164/arrd.1973.108.3.475">doi:10.1164/arrd.1973.108.3.475</a></li>
+    <li>Empey DW. Assessment of upper airways obstruction. <i>Br Med J</i>. 1972;3(5825):503-5. <a href="https://doi.org/10.1136/bmj.3.5825.503">doi:10.1136/bmj.3.5825.503</a></li>
+    <li>Sociedade Brasileira de Pneumologia e Tisiologia. Diretrizes para testes de função pulmonar. <i>J Pneumol</i>. 2002;28(supl 3):1-82.</li>
+    <li>Global Initiative for Chronic Obstructive Lung Disease (GOLD), relatório anual, e Global Initiative for Asthma (GINA), relatório anual.</li>
+  </ol>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Simulador didático. Os números saem de um modelo matemático simplificado, calibrado para reproduzir valores típicos de cada doença; não substituem um exame real nem servem para decisão clínica.</p>
+  <p>Volumes absolutos, pressões e imagens do pulmão são ilustrativos.</p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
